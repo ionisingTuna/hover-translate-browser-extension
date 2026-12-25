@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Hover Translate",
+  "version": "0.1.0",
+  "description": "Translate words and selections on hover or click, or type into the toolbar popup.",
+  "permissions": ["storage", "scripting", "activeTab"],
+  "host_permissions": ["https://translate.googleapis.com/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "service_worker": "worker.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Hover Translate" },
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+}
