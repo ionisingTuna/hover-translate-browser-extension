@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hover Translate</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="core.js"></script>
+  <script defer src="popup.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon48.png" alt="" width="36" height="36">
+    <div><h1>Hover Translate</h1><p>Translate as you read.</p></div>
+    <span class="version" id="version"></span>
+  </header>
+  <section class="panel" aria-labelledby="page-title">
+    <div class="row"><div><h2 id="page-title">On this site</h2><p id="site-name" class="muted">Checking the active tab…</p></div>
+      <button type="button" class="secondary" id="site" disabled>Enable</button></div>
+    <label class="row inline" for="mode"><span>Page trigger</span><select id="mode"><option value="click">Click</option><option value="hover">Hover</option></select></label>
+    <p class="hint" id="site-status" role="status"></p>
+  </section>
+  <form id="translate" class="panel" aria-labelledby="translate-title">
+    <h2 id="translate-title">Type and translate</h2>
+    <div class="languages">
+      <label>My language<select id="home"></select></label>
+      <label>Learning language<select id="learn" aria-describedby="direction"></select></label>
+    </div>
+    <label class="inline reverse"><input type="checkbox" id="reverse"> Reverse translation</label>
+    <p class="muted hint" id="direction"></p>
+    <label for="input" class="sr-only">Text to translate</label>
+    <textarea id="input" maxlength="500" rows="3" placeholder="Type or paste text…" required></textarea>
+    <button type="submit" id="submit">Translate</button>
+    <p class="hint" id="status" role="status"></p>
+    <div class="result" id="result" hidden>
+      <p id="output" dir="auto" aria-live="polite"></p>
+      <div class="actions"><button type="button" class="secondary" id="copy">Copy</button><button type="button" class="secondary" id="speak">Speak</button></div>
+    </div>
+  </form>
+  <p class="privacy">Google Translate receives the text you request. In hover mode, this happens as you pause over text. Avoid using it on sensitive pages.</p>
+</main>
+</body>
+</html>
