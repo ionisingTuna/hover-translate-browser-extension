@@ -2,6 +2,14 @@
 
 Hover Translate is a dependency-free Chrome extension that translates a word or selection in place. Its toolbar popup also translates text you type or paste. It is an independent implementation inspired by TransOver, with no copied extension code.
 
+## Preview
+
+<img src="screenshot-on-page.png" alt="In-page translation card beside German text, with Copy, Speak and Close controls" width="700">
+
+<img src="screenshot-popup.png" alt="Toolbar popup translating Guten Morgen into Good morning" width="375">
+
+[Watch the short promo video](promo.mp4).
+
 ## Install in Chrome
 
 1. Download or clone this repository and extract it if needed.
@@ -23,8 +31,10 @@ Page translation is off until you enable a site. Chrome's permission is scoped t
 
 When you request a translation, the extension sends the text and language codes to `translate.googleapis.com`, using the free, unofficial Google Translate endpoint, without a key, cookies or the originating page URL. This is not the official Cloud Translation API. The provider can change, rate-limit or stop the endpoint; no unlimited or guaranteed service is implied. Do not translate passwords or private text, and consider leaving hover off on sensitive sites. A small in-memory cache expires when the extension's service worker stops. The extension does not save translated text to disk, use analytics or sync your settings.
 
-## Develop
+## Development and checks
 
-- `node --test core.test.mjs` runs the dependency-free unit tests (Node.js 22 or newer).
-- `sh build.sh` runs tests and packages the extension to `dist/hover-translate.zip` (`zip` and `unzip` required). To install it locally, extract the zip and select that extracted folder in **Load unpacked**.
-- No paid services, dependencies, CI workflow or Chrome Web Store publication are required.
+The extension runs directly as annotated JavaScript; the development-only TypeScript checker validates every runtime script. No npm packages ship in the extension.
+
+- `npm ci --ignore-scripts` then `npm run check` runs the type, syntax and unit checks (Node.js 22 or newer).
+- `sh build.sh` runs the tests and packages the extension to `dist/hover-translate.zip` (`zip` and `unzip` required). Extract that ZIP to install via **Load unpacked**.
+- GitHub Actions runs the type, syntax and unit checks in one job and skips site-only and README-only changes.

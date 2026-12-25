@@ -1,11 +1,15 @@
 'use strict';
 importScripts('core.js');
 const C = globalThis.HoverCore;
+/** @typedef {ReturnType<typeof C.providerResult>} Translation */
+/** @type {Map<string, Translation>} */
 const cache = new Map();
+/** @type {Map<string, Promise<Translation>>} */
 const pending = new Map();
 let cooldown = 0;
 const requiredHost = 'https://translate.googleapis.com/*';
 
+/** @param {URL} query @param {string} to */
 async function fetchTranslation(query, to) {
   if (Date.now() < cooldown) throw new Error('The translation service is busy. Try again in a minute.');
   let response;
@@ -26,6 +30,7 @@ async function fetchTranslation(query, to) {
   return result;
 }
 
+/** @param {unknown} text @param {chrome.runtime.MessageSender} sender */
 async function translate(text, sender) {
   const raw = await chrome.storage.local.get('prefs');
   const direction = C.direction(raw.prefs);
@@ -46,6 +51,7 @@ async function translate(text, sender) {
   return job;
 }
 
+/** @param {number} tabId @param {string} pattern @param {boolean} enabled */
 async function setPageAccess(tabId, pattern, enabled) {
   const tab = await chrome.tabs.get(tabId);
   if (!pattern || C.sitePattern(tab.url) !== pattern) throw new Error('The tab changed. Reopen the popup and try again.');

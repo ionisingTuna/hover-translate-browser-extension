@@ -10,13 +10,19 @@
   let prefs = C.defaults;
   let enabled = false;
   let generation = 0;
-  let timer, dismissTimer, current, result, host, card, output, notice, actions, anchor;
+  /** @typedef {{text:string, node:Node | null, start:number, x:number, y:number, selected?:boolean}} Candidate */
+  /** @type {number} */ let timer, dismissTimer;
+  /** @type {Candidate | null} */ let current, anchor;
+  /** @type {ReturnType<typeof C.providerResult> | null} */ let result;
+  /** @type {HTMLElement} */ let host, card, output, notice, actions;
   let pinned = false;
   let hoverPending = false;
+  /** @type {Candidate | null} */
   let pressedSelection;
 
+  /** @param {Record<string, unknown>} values */
   function update(values) {
-    prefs = C.settings(values.prefs);
+    prefs = C.settings(/** @type {Record<string, unknown> | undefined} */ (values.prefs));
     enabled = values[key] === true;
     hide();
   }
@@ -27,12 +33,14 @@
     }
   });
 
+  /** @param {DOMRect} rect @param {number} x @param {number} y */
   const within = (rect, x, y, padding = 0) => rect.width > 0 && rect.height > 0 &&
     x >= rect.left - padding && x <= rect.right + padding && y >= rect.top - padding && y <= rect.bottom + padding;
+  /** @param {MouseEvent} event @param {boolean} click @returns {Candidate | null} */
   function candidate(event, click) {
     const { clientX: x, clientY: y } = event;
     const target = event.target;
-    if (!(target instanceof Element) || target.isContentEditable || target.closest(excluded) ||
+    if (!(target instanceof Element) || (target instanceof HTMLElement && target.isContentEditable) || target.closest(excluded) ||
       (click && target.closest('a[href],[role="link"],summary,label'))) return null;
     const selection = document.getSelection();
     if (selection && !selection.isCollapsed) {
@@ -44,9 +52,11 @@
       }
     }
     const caret = document.caretPositionFromPoint?.(x, y) ?? document.caretRangeFromPoint?.(x, y);
-    const node = caret?.offsetNode ?? caret?.startContainer;
-    if (node?.nodeType !== Node.TEXT_NODE || node.parentElement?.isContentEditable || node.parentElement?.closest(excluded)) return null;
-    const word = C.wordSpan(node.data, caret.offset ?? caret.startOffset);
+    if (!caret) return null;
+    const node = 'offsetNode' in caret ? caret.offsetNode : caret.startContainer;
+    const parent = node.parentElement;
+    if (!(node instanceof Text) || (parent instanceof HTMLElement && parent.isContentEditable) || parent?.closest(excluded)) return null;
+    const word = C.wordSpan(node.data, 'offset' in caret ? caret.offset : caret.startOffset);
     if (!word) return null;
     const range = document.createRange();
     range.setStart(node, word.start);
@@ -76,6 +86,7 @@
       button:hover { background:#344f60; } button:focus-visible { outline:2px solid #8ce2d4; outline-offset:2px; }
     `);
     root.adoptedStyleSheets = [sheet];
+    /** @template {keyof HTMLElementTagNameMap} K @param {K} tag @param {string} name @param {string} [text] */
     const el = (tag, name, text) => {
       const node = document.createElement(tag);
       if (name) node.id = name;
@@ -92,6 +103,7 @@
     notice = el('p', 'notice');
     notice.setAttribute('role', 'status');
     actions = el('div', 'actions');
+    /** @param {string} label @param {() => (void | Promise<void>)} handler */
     function button(label, handler) {
       const button = el('button', '', label);
       button.type = 'button';
@@ -124,7 +136,8 @@
     clearTimeout(timer);
     clearTimeout(dismissTimer);
     generation++;
-    current = result = anchor = null;
+    current = anchor = null;
+    result = null;
     pinned = hoverPending = false;
     host?.remove();
   }
@@ -133,6 +146,7 @@
     clearTimeout(dismissTimer);
     dismissTimer = setTimeout(hide, 280);
   }
+  /** @param {Candidate} next @param {number} id */
   async function show(next, id) {
     if (!enabled || id !== generation) return;
     if (!host) build();
@@ -159,6 +173,7 @@
     }
     position();
   }
+  /** @param {Candidate | null} next @param {boolean} click */
   function schedule(next, click) {
     if (!next) {
       if (click) hide();

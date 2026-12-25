@@ -1,23 +1,34 @@
+(() => {
 'use strict';
 const C = globalThis.HoverCore;
+/** @param {string} id */
 const $ = id => document.getElementById(id);
-const fields = ['home', 'learn', 'mode', 'reverse'];
-let tab, pattern, pageEnabled = false, result, sequence = 0, storageReady = Promise.resolve();
+/** @template {HTMLElement} T @param {string} id @param {{new(): T}} kind @returns {T} */
+function control(id, kind) {
+  const element = $(id);
+  if (element instanceof kind) return element;
+  throw new Error(`Missing form control: ${id}`);
+}
+const fields = /** @type {const} */ (['home', 'learn', 'mode', 'reverse']);
+/** @type {chrome.tabs.Tab | undefined} */ let tab;
+/** @type {string | null} */ let pattern;
+/** @type {ReturnType<typeof C.providerResult> | null} */ let result;
+let pageEnabled = false, sequence = 0, storageReady = Promise.resolve();
 const status = $('status');
 const siteStatus = $('site-status');
-const input = $('input');
-const submit = $('submit');
-const site = $('site');
+const input = control('input', HTMLTextAreaElement);
+const submit = control('submit', HTMLButtonElement);
+const site = control('site', HTMLButtonElement);
 $('version').textContent = `v${chrome.runtime.getManifest().version}`;
 for (const field of ['home', 'learn']) {
-  for (const [code, label] of C.languages) $(field).add(new Option(label, code));
+  for (const [code, label] of C.languages) control(field, HTMLSelectElement).add(new Option(label, code));
 }
 function readFields() {
-  return C.settings({ home: $('home').value, learn: $('learn').value, mode: $('mode').value, reverse: $('reverse').checked });
+  return C.settings({ home: control('home', HTMLSelectElement).value, learn: control('learn', HTMLSelectElement).value, mode: control('mode', HTMLSelectElement).value, reverse: control('reverse', HTMLInputElement).checked });
 }
 function directionLabel() {
   const { from, to } = C.direction(readFields());
-  const label = code => C.languages.find(([value]) => value === code)?.[1] ?? 'Auto-detect';
+  const label = (/** @type {string} */ code) => C.languages.find(([value]) => value === code)?.[1] ?? 'Auto-detect';
   $('direction').textContent = `${label(from)} → ${label(to)}`;
 }
 function resetResult() {
@@ -28,6 +39,7 @@ function resetResult() {
   $('result').hidden = true;
   status.textContent = '';
 }
+/** @param {{type:'translate', text:string} | {type:'page-access', tabId:number, pattern:string, enabled:boolean}} data */
 async function message(data) {
   const response = await chrome.runtime.sendMessage(data);
   if (!response?.ok) throw new Error(response?.error ?? 'The extension did not respond. Try again.');
@@ -42,8 +54,8 @@ function updateSiteButton() {
   try {
     const prefs = C.settings((await chrome.storage.local.get('prefs')).prefs);
     for (const field of fields) {
-      if (field === 'reverse') $(field).checked = prefs.reverse;
-      else $(field).value = prefs[field];
+      if (field === 'reverse') control(field, HTMLInputElement).checked = prefs.reverse;
+      else control(field, HTMLSelectElement).value = prefs[field];
       $(field).addEventListener('change', () => {
         const next = readFields();
         storageReady = storageReady.catch(() => {}).then(() => chrome.storage.local.set({ prefs: next }));
@@ -65,7 +77,7 @@ function updateSiteButton() {
 })();
 
 site.addEventListener('click', async () => {
-  if (!pattern) return;
+  if (!pattern || typeof tab?.id !== 'number') return;
   site.disabled = true;
   siteStatus.textContent = '';
   const enable = !pageEnabled;
@@ -107,3 +119,4 @@ $('speak').addEventListener('click', () => {
   catch (error) { status.textContent = error.message; }
 });
 globalThis.speechSynthesis?.getVoices();
+})();
